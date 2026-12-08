@@ -1,32 +1,34 @@
-let thePut;
-let theDrop;
+let hitOne;
+let hitTwo;
+let loseSound;
+let ballTracker = 0;
+let theMax = 0;
+let start = false;
 
 async function setup() 
 {
 
     createCanvas(500, 500);
     
-    x = 400;
-    y = 400;
+    leftX = 0;
+    leftY = 0;
+    createCanvas(500, 500);
 
-    lightX = 397;
-    lightY = 397;
+    rightX = 470;
+    rightY = 0;
 
-    shadowX = 410;
-    shadowY = 410;
-    youWin = false;
+    circleX = 250;
+    circleY = 250;
 
-    offMapBool = false;
+    balls = {};
 
-    
-    triY_One = 100;
-    triY_Two = 50;
-    triY_Three = 75;
-    poleY = 100;
+    hitOne = await loadSound('./assets/puck-wall-hit-1.mp3');
+    hitTwo = await loadSound('./assets/puck-wall-hit-2.mp3');
+    loseSound = await loadSound('./assets/lose.wav');
+    theFont = await loadFont('./assets/ZenDots-Regular.ttf');
 
-    thePut = await loadSound('./assets/putt.mp3');
-    theDrop = await loadSound('./assets/drop-ball-in-cup.mp3');
 
+   conjureBall();
 
 
 
@@ -36,126 +38,141 @@ async function setup()
 
 function keyPressed()
 {
-    if (thePut.isPlaying())
+    if ((key == 'w' || key == 'W') && leftY > 0)
     {
-        thePut.stop();
+        leftY -= 50;
+    }
+    if ((key == 's' || key == 'S') && leftY < 400)
+    {
+        leftY += 50;
+    }
+
+    if (key == 'ArrowUp' && rightY > 0)
+    {
+        rightY -= 50;
+    }
+    if (key == 'ArrowDown' && rightY < 400)
+    {
+        rightY += 50;
+    }
+
+    if (key == 'r' || key == 'R')
+    {
+        ballTracker = 0;
+        theMax = 0;
+        balls = {};
+        conjureBall();
+        loseSound.stop();
+    }
+
+    if (key == ' ')
+    {
+        start = true;
     }
 }
 
 // I made a nature scene of some trees, a moon, and stars
 function draw() 
 {
-    background(14, 74, 10);
+    background(32, 42, 68);
+    rect(leftX, leftY, 30, 100);
 
-    noStroke();
-    fill(7, 128, 0);
-    circle(250, 250, 400);
-    fill(12, 148, 0);
-    circle(250, 250, 350);
-
-    fill('black');
-    circle(200, 200, 25);
-
-    stroke('white');
-    line(200, 200, 200, poleY);
-
-    noStroke();
-    fill('red');
-    triangle(200, triY_One, 200, triY_Two, 250, triY_Three);
-
-    if (youWin === false)
+    rect(rightX, rightY, 30, 100);
+    if (start == false)
     {
-        //
-    } else 
-    {
-        fill(0, 255, 0);
-        textSize(32);
-        text("You Win!", 150, 250);
-        theDrop.play();
+        fill(255, 255, 255);
+        textFont(theFont);
+        textAlign(CENTER);
+        textSize(50);
+        text("POLLYBALL", 250, 250);
+
+        textSize(15);
+        text("Goal: Keep as many pucks in the rink as possible.", 250, 300);
+        textSize(10);
+        text("Controls: W/S for left paddle, ^/v for right paddle", 250, 320);
+        textSize(20);
+        text("Press SPACE to start!", 250, 350);
     }
 
-    if (offMapBool === true)
+    let printCount = ballTracker;
+
+    if (start == true)
     {
-        fill(255, 0, 0);
-        textSize(32);
-        text("You went off the map!", 50, 250);
-    }
+        let i = 1;
+        let gameCount = ballTracker;
+        for (let i = 1; i <= ballTracker; i++) {
+            balls[i].x += balls[i].dx;
+            balls[i].y += balls[i].dy;
 
-    fill(0, 0, 0);
-    ellipse(shadowX, shadowY, 30, 10);
-
-    if (mouseIsPressed === true)
-{
-        triY_One -= 1;
-        triY_Two -= 1;
-        triY_Three -= 1;
-        poleY -= 1;
-    }
-
-    fill(192, 192, 192);
-    circle(x, y, 20);
-
-    fill(255, 255, 255);
-    circle(lightX, lightY, 10);
-
-    if (keyIsPressed === true)
-    {
-        if (key === 'w' || key === 'W') 
+        if (balls[i].dx > 0 && balls[i].x < rightX && balls[i].x + balls[i].r >= rightX && balls[i].y + balls[i].r >= rightY && balls[i].y - balls[i].r <= rightY + 100)
         {
-            y -= 50;
-            lightY -= 50;
-            shadowY -= 50;
-            win();
-            offMap();
-            thePut.play();
-        } 
-        else if (key === 's' || key === 'S') 
+            balls[i].dx *= -1;
+            balls[i].music.play();
+            conjureBall();
+        }
+        else if (balls[i].dx < 0 && balls[i].x > leftX + 30 && balls[i].x - balls[i].r <= leftX + 30 && balls[i].y + balls[i].r >= leftY && balls[i].y - balls[i].r <= leftY + 100)
         {
-            y += 50;
-            lightY += 50;
-            shadowY += 50;
-            win();
-            offMap();
-            thePut.play();
-        } 
-        else if (key === 'a' || key === 'A') 
+            balls[i].dx *= -1;
+            balls[i].music.play();
+            conjureBall();
+        }
+        
+        if (balls[i].y + balls[i].r >= height || balls[i].y - balls[i].r <= 0)
         {
-            x -= 50;
-            lightX -= 50;
-            shadowX -= 50;
-            win();
-            offMap();
-            thePut.play();
-        } 
-        else if (key === 'd' || key === 'D') 
+            balls[i].dy *= -1;
+            if (balls[i].x >= 0 && balls[i].x <= 500)
+            {
+                balls[i].music.play();
+            }
+        }
+        circle(balls[i].x, balls[i].y, balls[i].r * 2);
+
+        if (balls[i].x + balls[i].r < 0 || balls[i].x - balls[i].r > 500)
         {
-            x += 50;
-            lightX += 50;
-            shadowX += 50;
-            win();
-            offMap();
-            thePut.play();
+            printCount--;
         }
     }
+    }
+
+
+    textSize(10);
+    textFont(theFont);
+    text("Juggling: " + printCount, 100, 30);
+    if (printCount > theMax)
+    {
+        theMax = printCount;
+    }
+    text("Max: " + theMax, 330, 30);
+
+    if (printCount == 0)
+    {
+        lose();
+    }
 }
 
-function win() 
+
+
+function conjureBall()
 {
-  if (x >= 175 && x <= 225 && y >= 175 && y <= 225) 
-{
-    youWin = true;
-  }
+    ballTracker++;
+    balls[ballTracker] = {x: floor(random(200, 300)), y: floor(random(200, 300)), r: floor(random(10, 20)),
+        dx: floor(random(1, 5)) * random([-1, 1]), dy: floor(random(1, 5)) * random([-1, 1]), music: random([hitOne, hitTwo])};
 }
 
-
-function offMap() 
+function lose()
 {
-  if (x < 0 || x > 500 || y < 0 || y > 500) 
-  {
-    offMapBool = true;
-  } 
-  else 
-{
-    offMapBool = false;
-  }
+    if (!loseSound.isPlaying())
+    {
+            loseSound.play();
+    }
+    textSize(50);
+    textAlign(CENTER);
+    fill(255, 70, 70);
+    textFont(theFont);
+    text("GAME OVER", 250, 250);
+    fill(255, 255, 255);
+    textSize(20);
+    text("Best Score: " + theMax, 250, 300);
+    textSize(15);
+    text("Press R to restart.", 250, 350);
 }

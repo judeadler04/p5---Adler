@@ -11,18 +11,18 @@ body {
     align-items: center;
     gap: 20px;
     min-height: 100vh;
-    background: #6ba073;
+    background: #5c5cd6;
 }
 
 p {
-    font-family: Arial, sans-serif;
+    font-family: sans-serif;
     font-size: 18px;
     color: white;
     text-align: center;
 }
 
 h1 {
-    font-family: Arial, sans-serif;
+    font-family: sans-serif;
     font-size: 36px;
     color: white;
     text-align: center;
